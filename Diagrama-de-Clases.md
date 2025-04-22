@@ -67,4 +67,94 @@ Gestiona la interfaz de usuario con Flet y conecta con `CitaProducer`.
 
 ![image](https://github.com/user-attachments/assets/1603f89f-1718-4b79-98bc-eb963ec39105)
 
+## Paquetes
+
+### consumer  
+Contiene la lógica de conexión y consumo de mensajes desde Kafka.
+
+#### CitaConsumer
+
+- **Atributos**  
+  - `consumer: KafkaConsumer` – cliente `kafka-python` suscrito al tópico.  
+
+- **Métodos**  
+  - `__init__(bootstrap_servers, topic, group_id="grupo-citas")`  
+    - Configura y suscribe el `KafkaConsumer` con:  
+      - `auto_offset_reset="earliest"`  
+      - `enable_auto_commit=True`  
+      - `value_deserializer` a JSON.  
+    - Tras la suscripción, llama a `poll()` y a `seek_to_beginning()` para leer siempre desde el inicio.
+
+---
+
+### app  
+Gestiona la UI de recepción, paginación, coordinación de múltiples consumidores y facturación en PDF.
+
+#### CitaConsumerApp
+
+- **Atributos**  
+  - `consumer: KafkaConsumer` – provisto por `CitaConsumer`.  
+  - `confirm_producer: KafkaProducer` – para emitir confirmaciones de pago a `pagocita-topic`.  
+  - `confirm_topic: String` – nombre del tópico de confirmaciones.  
+  - `all_rows: List[DataRow]` – fila por mensaje recibido.  
+  - `page_size: int`, `current_page: int` – parámetros de paginación.  
+  - `page: Page`, `table: DataTable`, `prev_btn`, `next_btn`, `page_info` – referencias UI de Flet.  
+  - **Lock‑files**  
+    - `lock_dir: String` – carpeta donde cada instancia crea su archivo.  
+    - `client_id: String`, `lock_file: String` – identificador único para coordinar turnos.
+
+- **Métodos**  
+  - `__init__(bootstrap_servers, topic, group_id)`  
+    - Instancia `CitaConsumer` y `KafkaProducer` para confirmaciones.  
+    - Inicializa estado de paginación y lock‑files.  
+  - `build_ui(page)`  
+    - Construye un `DataTable` con columnas: Nombre, Cédula, Día, Hora, Tipo, Precio, Acciones.  
+    - Añade botones **Anterior/Siguiente** para navegar páginas.  
+    - Lanza `_consume_loop()` en un hilo con `page.run_thread()`.  
+  - `send_confirm(data)`  
+    - Envía `{...data, estado: "pago confirmado"}` a `pagocita-topic`.  
+    - Muestra un `SnackBar` de éxito.  
+  - `refresh_table()`  
+    - Calcula páginas, habilita/deshabilita botones y refresca filas visibles.  
+  - `on_prev_page(e)`, `on_next_page(e)`  
+    - Navegan entre páginas y llaman a `refresh_table()`.  
+  - `_consume_loop()`  
+    1. **Registro**: escribe su lock‑file en `consumer_locks/`.  
+    2. **Esperar turno**: revisa archivos ordenados, solo el primero procesa.  
+    3. **Consumir mensajes** en bucle:  
+       - Por cada mensaje crea un `DataRow` con un botón **Confirmar pago**.  
+       - Al hacer clic, llama a `send_confirm()`, marca la fila en verde y genera PDF.  
+    4. **Liberación**: elimina su lock‑file al salir.  
+  - `_generar_factura_pdf(data)`  
+    - Genera un PDF en `pagos/factura_<Nombre>_<cedula>.pdf` con ReportLab.
+
+---
+
+## Clases de apoyo
+
+- **KafkaConsumer**, **KafkaProducer** (`kafka-python`)  
+  Clientes para leer y escribir mensajes JSON en tópicos Kafka.
+
+- **DataTable**, **DataRow**, **DataCell**, **Text**, **ElevatedButton**, **Column**, **Row**, **SnackBar**, **Page** (de Flet)  
+  Componentes UI para mostrar tablas, botones y mensajes.
+
+- **canvas** (de ReportLab)  
+  Herramienta para generar facturas en PDF.
+
+---
+
+## Relaciones
+
+- **CitaConsumerApp → CitaConsumer**  
+  Usa la clase para obtener un consumidor configurado.
+
+- **CitaConsumerApp → KafkaProducer**  
+  Instancia un productor para confirmaciones de pago.
+
+- **CitaConsumerApp → Flet components**  
+  Construye y actualiza la interfaz con tablas, botones y snackbars.
+
+- **CitaConsumerApp → ReportLab canvas**  
+  Genera archivos PDF de facturación.
+
 
