@@ -1,5 +1,7 @@
 ![image](https://github.com/user-attachments/assets/e3ba3170-1ad7-4937-a794-74b706e6d287)
 
+# PRODUCER
+
 ## Paquetes
 
 ### producer  
@@ -60,3 +62,7 @@ Gestiona la interfaz de usuario con Flet y conecta con `CitaProducer`.
 
 - **CitaProducerApp → Page, TextField, Dropdown, Icon, Text**  
   Depende de los componentes de Flet para renderizar la interfaz y manejar eventos.  
+
+# CONSUMER
+
+
