@@ -158,3 +158,31 @@ Gestiona la UI de recepción, paginación, coordinación de múltiples consumido
   Genera archivos PDF de facturación.
 
 
+## Flujo de Comunicación: Productor ⇄ Broker ⇄ Consumidor
+
+Este apartado describe cómo interactúan `CitaProducerApp` y `CitaConsumerApp` a través de Apache Kafka:
+
+1. **Productor de citas**  
+   - La UI de Flet (`CitaProducerApp`) recoge nombre, cédula, tipo, día y hora.  
+   - Al pulsar **Asignar Cita**, el productor serializa esos datos a JSON y los envía al tópico `cita-topic` con `KafkaProducer.send()` + `flush()`.
+
+2. **Kafka Broker**  
+   - Recibe el mensaje en `cita-topic` y lo persiste en disco.  
+   - Gestiona offsets y permite a uno o varios consumidores leer los mismos mensajes, incluso tras reinicios.
+
+3. **Consumidor de citas**  
+   - `CitaConsumerApp` arranca uno o varios hilos consumidores usando `CitaConsumer`, que fuerza `auto_offset_reset="earliest"` y `seek_to_beginning()`.  
+   - Mediante lock‑files coordina quién consume en primer lugar para mantener orden de arranque.  
+   - Cada mensaje leído de `cita-topic` se muestra en la tabla de la UI con un botón **Confirmar pago**.
+
+4. **Confirmación de pago**  
+   - Al confirmar, el consumidor envía un nuevo mensaje JSON a `pagocita-topic` con campo `"estado":"pago confirmado"`.  
+   - Además genera un PDF de factura y lo guarda en disco.
+
+5. **Cierre del ciclo**  
+   - Otros servicios o consumidores secundarios pueden suscribirse a `pagocita-topic` para actualizar bases de datos, enviar notificaciones, etc.  
+
+En resumen, Kafka actúa como un bus desacoplado que garantiza:
+- **Durabilidad**: los mensajes quedan almacenados.  
+- **Escalabilidad**: múltiples productores o consumidores pueden añadirse sin modificar el código existente.  
+- **Tolerancia a fallos**: el broker recupera offsets y permite relecturas desde el inicio.  
