@@ -1,6 +1,6 @@
-![image](https://github.com/user-attachments/assets/e3ba3170-1ad7-4937-a794-74b706e6d287)
-
 # PRODUCER
+
+![image](https://github.com/user-attachments/assets/e3ba3170-1ad7-4937-a794-74b706e6d287)
 
 ## Paquetes
 
@@ -64,5 +64,7 @@ Gestiona la interfaz de usuario con Flet y conecta con `CitaProducer`.
   Depende de los componentes de Flet para renderizar la interfaz y manejar eventos.  
 
 # CONSUMER
+
+![image](https://github.com/user-attachments/assets/1603f89f-1718-4b79-98bc-eb963ec39105)
 
 
