@@ -83,7 +83,7 @@ kafka-topics.sh --create --bootstrap-server localhost:9092 \
 ### **Iniciar Productor**
 
 ```bash
-python producer.py
+python cita_producer.py
 ```
 
 Abre la UI de Flet para asignar citas.
@@ -91,7 +91,7 @@ Abre la UI de Flet para asignar citas.
 ### **Iniciar Consumidor**
 
 ```bash
-python consumer.py
+python cita_consumer.py
 ```
 
 Muestra la agenda, permite confirmar pagos y genera facturas en `pagos/`.
